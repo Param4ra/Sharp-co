@@ -117,6 +117,9 @@ textarea{resize:vertical}
 .smallbtn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
 .smallbtn.danger{color:var(--red)}
 .paidtag{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+.tick{width:26px;height:26px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;flex:0 0 auto}
+.opt.on .tick{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.linkbtn{min-height:44px;color:var(--red);font-weight:600;font-size:13px;padding:0}
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
 #toast.show{opacity:1}
 @media (prefers-reduced-motion: reduce){#toast{transition:none}}
@@ -175,12 +178,16 @@ const kv={
 const S={
   role:'customer',tab:'book',ready:false,err:null,booking:false,
   services:[],staff:[],offers:[],remindWeeks:4,goal:10,
-  busy:[],payStarted:{},upi:'',tokens:[],who:{name:'',phone:''},mine:{customer:null,bookings:[]},
+  allServices:[],cs:null,busy:[],payStarted:{},upi:'',tokens:[],who:{name:'',phone:''},mine:{customer:null,bookings:[]},
   session:null,isOwner:false,appts:[],customers:[],done:[],period:'today',
   filter:'all',open:null,cd:null,
-  draft:{service:null,staff:null,date:tk,time:null}
+  draft:{services:[],staff:null,date:tk,time:null}
 };
-const svc=id=>S.services.find(x=>x.id==id)||{id,name:'Service',price:0,mins:30};
+const svc=id=>S.allServices.find(x=>x.id==id)||S.services.find(x=>x.id==id)||{id,name:'Service',price:0,mins:30};
+const aIds=a=>a.serviceIds&&a.serviceIds.length?a.serviceIds:[a.serviceId];
+const aName=a=>a.names||aIds(a).map(i=>svc(i).name).join(' + ');
+const aPrice=a=>a.price!=null?a.price:aIds(a).reduce((n,i)=>n+svc(i).price,0);
+const aMins=a=>a.mins||aIds(a).reduce((n,i)=>n+svc(i).mins,0);
 const stf=id=>S.staff.find(x=>x.id==id)||{id,name:'Former barber',days:[],from:10,to:18};
 const isDue=c=>!!c.last&&daysSince(c.last)>=S.remindWeeks*7;
 
@@ -234,19 +241,20 @@ async function loadPublic(){
     api('/rest/v1/offers?select=*&order=id'),
     api('/rest/v1/settings?select=*&id=eq.1')
   ]);
-  S.services=sv;
+  S.allServices=sv;S.services=sv.filter(x=>x.active);
   S.staff=st.map(s=>({id:s.id,name:s.name,days:s.days,from:s.from_hour,to:s.to_hour}));
   S.offers=of.map(o=>({id:o.id,title:o.title,text:o.details,on:o.is_on}));
   if(se[0]){S.remindWeeks=se[0].remind_weeks;S.goal=se[0].goal;S.upi=se[0].upi_id||''}
   const d=S.draft;
-  if(!S.services.find(x=>x.id==d.service))d.service=S.services[0]?S.services[0].id:null;
+  d.services=(d.services||[]).filter(i=>S.services.find(x=>x.id==i));
+  if(!d.services.length&&S.services[0])d.services=[S.services[0].id];
   if(!S.staff.find(x=>x.id==d.staff))d.staff=S.staff[0]?S.staff[0].id:null;
 }
 async function loadBusy(){S.busy=await rpc('get_busy',{p_from:tk,p_to:key(addDays(T,14))})}
 async function loadMine(){
   if(!S.tokens.length){S.mine={customer:null,bookings:[]};return}
   const r=await rpc('my_bookings',{p_tokens:S.tokens});
-  S.mine={customer:r.customer,bookings:(r.bookings||[]).map(b=>({id:b.id,token:b.token,serviceId:b.service_id,staffId:b.staff_id,date:b.day,start:b.start_min,status:b.status,pay:b.pay}))};
+  S.mine={customer:r.customer,bookings:(r.bookings||[]).map(b=>({id:b.id,token:b.token,serviceId:b.service_id,serviceIds:b.service_ids,names:b.names,mins:b.mins,price:b.price,staffId:b.staff_id,date:b.day,start:b.start_min,status:b.status,pay:b.pay}))};
 }
 async function checkOwner(){
   try{const r=await api('/rest/v1/owners?select=user_id');S.isOwner=r.length>0}
@@ -256,10 +264,10 @@ async function loadOwner(){
   const [ap,cu,dn]=await Promise.all([
     api('/rest/v1/appointments?select=*,customers(name,phone)&status=neq.cancelled&day=gte.'+tk+'&order=day,start_min'),
     api('/rest/v1/customers?select=*&order=created_at.desc&limit=1000'),
-    api('/rest/v1/appointments?select=id,service_id,staff_id,day,price&status=eq.done&day=gte.'+key(addDays(T,-35))+'&limit=5000')
+    api('/rest/v1/appointments?select=id,service_id,service_ids,staff_id,day,price&status=eq.done&day=gte.'+key(addDays(T,-35))+'&limit=5000')
   ]);
-  S.done=dn.map(a=>({id:a.id,serviceId:a.service_id,staffId:a.staff_id,date:a.day,price:a.price!=null?a.price:svc(a.service_id).price}));
-  S.appts=ap.map(a=>({id:a.id,custId:a.customer_id,name:a.customers?a.customers.name:'',serviceId:a.service_id,staffId:a.staff_id,date:a.day,start:a.start_min,status:a.status,pay:a.pay}));
+  S.done=dn.map(a=>{const o={id:a.id,serviceId:a.service_id,serviceIds:a.service_ids,staffId:a.staff_id,date:a.day,price:a.price};o.price=aPrice(o);return o});
+  S.appts=ap.map(a=>({id:a.id,custId:a.customer_id,name:a.customers?a.customers.name:'',serviceId:a.service_id,serviceIds:a.service_ids,mins:a.mins,price:a.price,staffId:a.staff_id,date:a.day,start:a.start_min,status:a.status,pay:a.pay}));
   S.customers=cu.map(c=>({id:c.id,name:c.name,phone:c.phone,visits:c.visits,last:c.last_visit,note:c.note,reminded:c.reminded_on}));
 }
 async function loadAll(){
@@ -291,20 +299,21 @@ function slotsFor(staffId,dateKey,mins){
 // and the owner confirms it in the Today tab. Then the booking shows "Paid".
 // Later you can replace this with a payment gateway (for example Razorpay) that
 // confirms payments automatically. It would set appointments.pay = 'paid' from the server.
-const upiLink=a=>'upi://pay?pa='+encodeURIComponent(S.upi)+'&pn='+encodeURIComponent('Sharp & Co.')+'&am='+svc(a.serviceId).price+'&cu=INR&tn='+encodeURIComponent('Booking '+a.id);
+const upiLink=a=>'upi://pay?pa='+encodeURIComponent(S.upi)+'&pn='+encodeURIComponent('Sharp & Co.')+'&am='+aPrice(a)+'&cu=INR&tn='+encodeURIComponent('Booking '+a.id);
 
 /* ---------- Customer views ---------- */
 function vBook(){
   if(!S.services.length||!S.staff.length)return '<p class="muted" style="margin-top:20px">The shop is still being set up. Please check back soon.</p>';
-  const me=S.mine.customer,dr=S.draft,sv=svc(dr.service),st=stf(dr.staff);
+  const me=S.mine.customer,dr=S.draft,chosen=dr.services.map(svc),tMins=chosen.reduce((n,x)=>n+x.mins,0),tPrice=chosen.reduce((n,x)=>n+x.price,0),st=stf(dr.staff);
   const days=[...Array(7)].map((_,i)=>addDays(T,i));
-  const slots=slotsFor(dr.staff,dr.date,sv.mins);
+  const slots=slotsFor(dr.staff,dr.date,tMins);
   let h='';
   if(me&&me.last_visit&&daysSince(me.last_visit)>=S.remindWeeks*7){
     h+=`<div class="nudge"><b>It's been ${Math.round(daysSince(me.last_visit)/7)} weeks since your last visit.</b>Pick a time below and get back in the chair.</div>`;
   }
-  h+=`<h2>Service</h2><div class="stack">`+S.services.map(s=>
-    `<button class="opt ${s.id==dr.service?'on':''}" data-a="svc" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${s.mins} min</small></span><span class="price">${rupee(s.price)}</span></button>`).join('')+`</div>`;
+  h+=`<h2>Services</h2><p class="muted" style="margin:-4px 0 10px">Choose one or more.</p><div class="stack">`+S.services.map(s=>{
+    const on=dr.services.includes(s.id);
+    return `<button class="opt ${on?'on':''}" data-a="svc" data-id="${s.id}" aria-pressed="${on}"><span class="who"><i class="tick">${on?'✓':''}</i><span><b>${esc(s.name)}</b><small>${s.mins} min</small></span></span><span class="price">${rupee(s.price)}</span></button>`}).join('')+`</div>`;
   h+=`<h2>Barber</h2><div class="chips">`+S.staff.map(s=>
     `<button class="chip ${s.id==dr.staff?'on':''}" data-a="stf" data-id="${s.id}">${esc(s.name)}</button>`).join('')+`</div>`;
   h+=`<h2>Day</h2><div class="chips scroll">`+days.map(d=>
@@ -312,10 +321,10 @@ function vBook(){
   h+=`<h2>Time</h2>`;
   h+=slots.length
     ?`<div class="slots">`+slots.map(m=>`<button class="chip ${m==dr.time?'on':''}" data-a="time" data-m="${m}">${tfmt(m)}</button>`).join('')+`</div>`
-    :`<p class="muted">${esc(st.name)} has no free ${sv.mins}-minute slots on ${dlabel(toDate(dr.date))}. Try another day or barber.</p>`;
+    :`<p class="muted">${esc(st.name)} has no free ${tMins}-minute slots on ${dlabel(toDate(dr.date))}. Try another day or barber.</p>`;
   h+=`<div class="card summary">`+(dr.time==null
     ?`<p>Choose a time to continue.</p>`
-    :`<p><b>${esc(sv.name)}</b> with ${esc(st.name)}<br>${dlabel(toDate(dr.date))}, ${tfmt(dr.time)}<br><span class="price">${rupee(sv.price)}</span></p>
+    :`<p><b>${esc(chosen.map(x=>x.name).join(' + '))}</b> with ${esc(st.name)}<br>${dlabel(toDate(dr.date))}, ${tfmt(dr.time)}<br><span class="price">${rupee(tPrice)}</span>, ${tMins} min</p>
       <label class="field">Your name<input type="text" id="bk-name" value="${esc(S.who.name)}" autocomplete="name"></label>
       <label class="field">Phone number<input type="tel" id="bk-phone" inputmode="numeric" value="${esc(S.who.phone)}" autocomplete="tel"></label>`)
     +`<button class="btn" data-a="confirm" ${dr.time==null||S.booking?'disabled':''}>${S.booking?'Booking…':'Confirm booking'}</button></div>`;
@@ -354,10 +363,10 @@ function vBookings(){
       btns+=`<button class="smallbtn danger" data-a="cancel" data-token="${a.token}">Cancel</button>`;
     }
     const status=a.pay=='paid'?'<span class="paidtag">Paid</span>':a.pay=='pending'?'<small>Payment sent. Waiting for the shop to confirm.</small>':'<small>Pay at the shop</small>';
-    return `<div class="item col"><div class="line"><span><b>${esc(svc(a.serviceId).name)} with ${esc(stf(a.staffId).name)}</b><small>${dlabel(toDate(a.date))}, ${tfmt(a.start)}</small></span><span class="price">${rupee(svc(a.serviceId).price)}</span></div><div>${status}</div>${btns?`<div class="btns">${btns}</div>`:`<small>To change this booking, please call the shop.</small>`}</div>`;
+    return `<div class="item col"><div class="line"><span><b>${esc(aName(a))} with ${esc(stf(a.staffId).name)}</b><small>${dlabel(toDate(a.date))}, ${tfmt(a.start)}</small></span><span class="price">${rupee(aPrice(a))}</span></div><div>${status}</div>${btns?`<div class="btns">${btns}</div>`:`<small>To change this booking, please call the shop.</small>`}</div>`;
   }).join('')+`</div>`
     :`<p class="muted">Nothing booked yet.</p><button class="btn" style="margin-top:12px" data-a="tab" data-t="book">Book a visit</button>`;
-  if(past.length){h+=`<h2>Past visits</h2><div class="card">`+past.map(a=>`<div class="item"><span><b>${esc(svc(a.serviceId).name)}</b><small>${dlabel(toDate(a.date))}</small></span><span class="price">${rupee(svc(a.serviceId).price)}</span></div>`).join('')+`</div>`}
+  if(past.length){h+=`<h2>Past visits</h2><div class="card">`+past.map(a=>`<div class="item"><span><b>${esc(aName(a))}</b><small>${dlabel(toDate(a.date))}</small></span><span class="price">${rupee(aPrice(a))}</span></div>`).join('')+`</div>`}
   return h;
 }
 
@@ -381,14 +390,14 @@ function stats(){
   const by={},bySvc={};
   list.forEach(a=>{
     const o=by[a.staffId]||(by[a.staffId]={n:0,sum:0});o.n++;o.sum+=a.price;
-    bySvc[a.serviceId]=(bySvc[a.serviceId]||0)+1;
+    aIds(a).forEach(i=>{bySvc[i]=(bySvc[i]||0)+1});
   });
   return {list,income:list.reduce((n,a)=>n+a.price,0),by,bySvc};
 }
 function vToday(){
   const list=S.appts.filter(a=>a.date==tk).sort((a,b)=>a.start-b.start);
   const doneToday=list.filter(a=>a.status=='done').length;
-  const pending=list.filter(a=>a.status!='done').reduce((n,a)=>n+svc(a.serviceId).price,0);
+  const pending=list.filter(a=>a.status!='done').reduce((n,a)=>n+aPrice(a),0);
   const {list:pl,income,by,bySvc}=stats();
   const label={today:'Today',week:'Last 7 days',month:'This month'}[S.period];
   const dueN=S.customers.filter(isDue).length;
@@ -403,7 +412,7 @@ function vToday(){
     let btns='';
     if(isToday&&!fin)btns+=`<button class="smallbtn primary" data-a="done" data-id="${a.id}">Done</button>`;
     if(a.pay=='pending')btns+=`<button class="smallbtn" data-a="confirmPay" data-id="${a.id}">Confirm payment</button>`;
-    return `<div class="item col"><div class="line"><span class="who"><i class="av">${ini(a.name)}</i><span><b>${esc(a.name)}</b><small>${esc(svc(a.serviceId).name)} with ${esc(stf(a.staffId).name)}, ${rupee(svc(a.serviceId).price)}${payTxt(a)}</small></span></span><span style="text-align:right"><b class="time" style="display:block">${tfmt(a.start)}</b>${isToday?(fin?'<small class="done">Done</small>':''):`<small>${dlabel(toDate(a.date))}</small>`}</span></div>${btns?`<div class="btns">${btns}</div>`:''}</div>`;
+    return `<div class="item col"><div class="line"><span class="who"><i class="av">${ini(a.name)}</i><span><b>${esc(a.name)}</b><small>${esc(aName(a))} with ${esc(stf(a.staffId).name)}, ${rupee(aPrice(a))}${payTxt(a)}</small></span></span><span style="text-align:right"><b class="time" style="display:block">${tfmt(a.start)}</b>${isToday?(fin?'<small class="done">Done</small>':''):`<small>${dlabel(toDate(a.date))}</small>`}</span></div>${btns?`<div class="btns">${btns}</div>`:''}</div>`;
   };
   let h=`<div class="row" style="margin-top:18px"><h2 style="margin:0">${dlabel(T)}</h2><button class="smallbtn" data-a="refresh">Refresh</button></div>`;
   h+=`<div class="chips" style="margin-top:12px">`+[['today','Today'],['week','7 days'],['month','This month']].map(p=>`<button class="chip ${S.period==p[0]?'on':''}" data-a="period" data-p="${p[0]}">${p[1]}</button>`).join('')+`</div>`;
@@ -455,7 +464,7 @@ function vStaff(){
 
 function vMenu(){
   let h=`<h2>Services and prices</h2><div class="card">`+S.services.map(s=>
-    `<div class="edit"><span>${esc(s.name)}</span><label class="field" style="margin:0">Price<input type="number" inputmode="numeric" min="0" value="${s.price}" data-c="price" data-id="${s.id}"></label><label class="field" style="margin:0">Minutes<select data-c="mins" data-id="${s.id}">${[30,60,90].map(m=>`<option ${m==s.mins?'selected':''}>${m}</option>`).join('')}</select></label></div>`).join('')+`</div>`;
+    `<div class="edit"><span>${esc(s.name)}<br><button class="linkbtn" data-a="delService" data-id="${s.id}">${S.cs==s.id?'Tap again to remove':'Remove'}</button></span><label class="field" style="margin:0">Price<input type="number" inputmode="numeric" min="0" value="${s.price}" data-c="price" data-id="${s.id}"></label><label class="field" style="margin:0">Minutes<select data-c="mins" data-id="${s.id}">${[30,60,90].map(m=>`<option ${m==s.mins?'selected':''}>${m}</option>`).join('')}</select></label></div>`).join('')+`</div>`;
   h+=`<div class="card" style="margin-top:10px"><label class="field">New service<input type="text" id="nv-name" autocomplete="off"></label><label class="field">Price in ₹<input type="number" inputmode="numeric" id="nv-price" min="0"></label><button class="btn" data-a="addService">Add service</button></div>`;
   h+=`<h2>Offers</h2><div class="card">`+S.offers.map(o=>
     `<label class="sw"><span><b>${esc(o.title)}</b><small>${esc(o.text)}</small></span><input type="checkbox" data-c="offerOn" data-id="${o.id}" ${o.on?'checked':''} aria-label="${esc(o.title)} active"></label>`).join('')+`</div>`;
@@ -518,16 +527,19 @@ async function act(a,d,el){
     case 'retry':S.ready=false;S.err=null;render();await loadAll();break;
     case 'period':S.period=d.p;render();break;
     case 'refresh':await refreshFor('owner');render();toast('Up to date');break;
-    case 'svc':dr.service=+d.id;dr.time=null;render();break;
+    case 'svc':{
+      const id=+d.id,i=dr.services.indexOf(id);
+      if(i>=0){if(dr.services.length==1){toast('Keep at least one service');break}dr.services.splice(i,1)}else dr.services.push(id);
+      dr.time=null;render();break;}
     case 'stf':dr.staff=+d.id;dr.time=null;render();break;
     case 'day':dr.date=d.d;dr.time=null;render();break;
     case 'time':dr.time=+d.m;render();break;
-    case 'bookSvc':dr.service=+d.id;dr.time=null;S.tab='book';render(true);break;
+    case 'bookSvc':dr.services=[+d.id];dr.time=null;S.tab='book';render(true);break;
     case 'confirm':{
       if(dr.time==null||S.booking)return;
       S.booking=true;render();
       try{
-        const r=await rpc('book_appointment',{p_name:S.who.name,p_phone:S.who.phone,p_service:dr.service,p_staff:dr.staff,p_day:dr.date,p_start:dr.time});
+        const r=await rpc('book_appointment',{p_name:S.who.name,p_phone:S.who.phone,p_services:dr.services,p_staff:dr.staff,p_day:dr.date,p_start:dr.time});
         S.tokens.push(r.token);kv.set('sharp-tokens',S.tokens);kv.set('sharp-who',S.who);
         dr.time=null;S.booking=false;
         await Promise.all([loadBusy(),loadMine()]);
@@ -599,6 +611,11 @@ async function act(a,d,el){
       if(busy){toast(s.name+' has '+busy+' upcoming '+(busy==1?'booking':'bookings')+'. Finish them first.');break}
       if(S.cd!=s.id){S.cd=s.id;render();setTimeout(()=>{if(S.cd==s.id){S.cd=null;render()}},4000);break}
       await patch('staff',s.id,{active:false});S.cd=null;await loadPublic();render();toast(s.name+' removed');break;}
+    case 'delService':{
+      const sv=svc(d.id);
+      if(S.services.length<2){toast('Keep at least one service');break}
+      if(S.cs!=sv.id){S.cs=sv.id;render();setTimeout(()=>{if(S.cs==sv.id){S.cs=null;render()}},4000);break}
+      await patch('services',sv.id,{active:false});S.cs=null;await loadPublic();render();toast(sv.name+' removed');break;}
     case 'addService':{
       const n=$('nv-name').value.trim(),p=+$('nv-price').value;
       if(!n||!p){toast('Add a name and a price');return}
