@@ -111,8 +111,8 @@ textarea{resize:vertical}
 .card{box-shadow:0 1px 2px rgba(20,35,59,.06)}
 .item.col{flex-direction:column;align-items:stretch;gap:10px}
 .line{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.btns{display:flex;gap:8px}
-.btns>*{flex:1}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns>*{flex:1 1 90px}
 .smallbtn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--ink);background:transparent}
 .smallbtn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
 .smallbtn.danger{color:var(--red)}
@@ -178,7 +178,7 @@ const kv={
 const S={
   role:'customer',tab:'book',ready:false,err:null,booking:false,
   services:[],staff:[],offers:[],remindWeeks:4,goal:10,
-  allServices:[],cs:null,busy:[],payStarted:{},upi:'',tokens:[],who:{name:'',phone:''},mine:{customer:null,bookings:[]},
+  allServices:[],cs:null,busy:[],payStarted:{},payRef:{},upi:'',tokens:[],who:{name:'',phone:''},mine:{customer:null,bookings:[]},
   session:null,isOwner:false,appts:[],customers:[],done:[],period:'today',
   filter:'all',open:null,cd:null,
   draft:{services:[],staff:null,date:tk,time:null}
@@ -266,7 +266,7 @@ async function loadOwner(){
     api('/rest/v1/appointments?select=id,service_id,service_ids,staff_id,day,price&status=eq.done&day=gte.'+key(addDays(T,-35))+'&limit=5000')
   ]);
   S.done=dn.map(a=>{const o={id:a.id,serviceId:a.service_id,serviceIds:a.service_ids,staffId:a.staff_id,date:a.day,price:a.price};o.price=aPrice(o);return o});
-  S.appts=ap.map(a=>({id:a.id,custId:a.customer_id,name:a.customers?a.customers.name:'',serviceId:a.service_id,serviceIds:a.service_ids,mins:a.mins,price:a.price,staffId:a.staff_id,date:a.day,start:a.start_min,status:a.status,pay:a.pay}));
+  S.appts=ap.map(a=>({id:a.id,custId:a.customer_id,name:a.customers?a.customers.name:'',serviceId:a.service_id,serviceIds:a.service_ids,mins:a.mins,price:a.price,staffId:a.staff_id,date:a.day,start:a.start_min,status:a.status,pay:a.pay,payRef:a.pay_ref}));
   S.customers=cu.map(c=>({id:c.id,name:c.name,phone:c.phone,visits:c.visits,last:c.last_visit,note:c.note,reminded:c.reminded_on}));
 }
 async function loadAll(){
@@ -356,15 +356,18 @@ function vBookings(){
   let h=`<h2>Upcoming</h2>`;
   h+=up.length?`<div class="card">`+up.map(a=>{
     const shop=a.pay=='shop';
-    let btns='';
+    let btns='',extra='';
     if(shop){
-      if(S.upi)btns+=S.payStarted[a.id]
-        ?`<button class="smallbtn primary" data-a="paidReport" data-token="${a.token}">I've paid</button>`
-        :`<a class="smallbtn primary" href="${esc(upiLink(a))}" data-a="payStart" data-id="${a.id}">Pay online</a>`;
+      if(S.upi&&S.payStarted[a.id]){
+        extra=`<div><label class="field" style="margin:0 0 6px">UPI reference number (12 digits)<input type="tel" inputmode="numeric" id="pr-${a.id}" maxlength="16" value="${esc(S.payRef[a.id]||'')}" placeholder="From your payment app" autocomplete="off"></label><small>Find it in your UPI app under this payment. Payment not done? Tap Pay again.</small></div>`;
+        btns+=`<button class="smallbtn primary" data-a="paidReport" data-id="${a.id}" data-token="${a.token}">I've paid</button><a class="smallbtn" href="${esc(upiLink(a))}" data-a="payStart" data-id="${a.id}">Pay again</a>`;
+      }else if(S.upi){
+        btns+=`<a class="smallbtn primary" href="${esc(upiLink(a))}" data-a="payStart" data-id="${a.id}">Pay online</a>`;
+      }
       btns+=`<button class="smallbtn danger" data-a="cancel" data-token="${a.token}">Cancel</button>`;
     }
     const status=a.pay=='paid'?'<span class="paidtag">Paid</span>':a.pay=='pending'?'<small>Payment sent. Waiting for the shop to confirm.</small>':'<small>Pay at the shop</small>';
-    return `<div class="item col"><div class="line"><span><b>${esc(aName(a))} with ${esc(stf(a.staffId).name)}</b><small>${dlabel(toDate(a.date))}, ${tfmt(a.start)}</small></span><span class="price">${rupee(aPrice(a))}</span></div><div>${status}</div>${btns?`<div class="btns">${btns}</div>`:`<small>To change this booking, please call the shop.</small>`}</div>`;
+    return `<div class="item col"><div class="line"><span><b>${esc(aName(a))} with ${esc(stf(a.staffId).name)}</b><small>${dlabel(toDate(a.date))}, ${tfmt(a.start)}</small></span><span class="price">${rupee(aPrice(a))}</span></div><div>${status}</div>${extra}${btns?`<div class="btns">${btns}</div>`:`<small>To change this booking, please call the shop.</small>`}</div>`;
   }).join('')+`</div>`
     :`<p class="muted">Nothing booked yet.</p><button class="btn" style="margin-top:12px" data-a="tab" data-t="book">Book a visit</button>`;
   if(past.length){h+=`<h2>Past visits</h2><div class="card">`+past.map(a=>`<div class="item"><span><b>${esc(aName(a))}</b><small>${dlabel(toDate(a.date))}</small></span><span class="price">${rupee(aPrice(a))}</span></div>`).join('')+`</div>`}
@@ -402,6 +405,7 @@ function vToday(){
   const {list:pl,income,by,bySvc}=stats();
   const label={today:'Today',week:'Last 7 days',month:'This month'}[S.period];
   const dueN=S.customers.filter(isDue).length;
+  const pendN=S.appts.filter(a=>a.pay=='pending').length;
   const up=S.appts.filter(a=>a.date>tk);
   const ids=[...new Set([...S.staff.map(s=>s.id),...Object.keys(by).map(Number)])];
   const rows=ids.map(id=>({id,n:(by[id]||{n:0}).n,sum:(by[id]||{sum:0}).sum})).sort((x,y)=>y.n-x.n||y.sum-x.sum);
@@ -412,10 +416,11 @@ function vToday(){
     const isToday=a.date==tk,fin=a.status=='done';
     let btns='';
     if(isToday&&!fin)btns+=`<button class="smallbtn primary" data-a="done" data-id="${a.id}">Done</button>`;
-    if(a.pay=='pending')btns+=`<button class="smallbtn" data-a="confirmPay" data-id="${a.id}">Confirm payment</button>`;
-    return `<div class="item col"><div class="line"><span class="who"><i class="av">${ini(a.name)}</i><span><b>${esc(a.name)}</b><small>${esc(aName(a))} with ${esc(stf(a.staffId).name)}, ${rupee(aPrice(a))}${payTxt(a)}</small></span></span><span style="text-align:right"><b class="time" style="display:block">${tfmt(a.start)}</b>${isToday?(fin?'<small class="done">Done</small>':''):`<small>${dlabel(toDate(a.date))}</small>`}</span></div>${btns?`<div class="btns">${btns}</div>`:''}</div>`;
+    if(a.pay=='pending')btns+=`<button class="smallbtn" data-a="confirmPay" data-id="${a.id}">Confirm payment</button><button class="smallbtn danger" data-a="rejectPay" data-id="${a.id}">Not received</button>`;
+    return `<div class="item col"><div class="line"><span class="who"><i class="av">${ini(a.name)}</i><span><b>${esc(a.name)}</b><small>${esc(aName(a))} with ${esc(stf(a.staffId).name)}, ${rupee(aPrice(a))}${payTxt(a)}${a.pay=='pending'&&a.payRef?'<br>UPI ref '+esc(a.payRef):''}</small></span></span><span style="text-align:right"><b class="time" style="display:block">${tfmt(a.start)}</b>${isToday?(fin?'<small class="done">Done</small>':''):`<small>${dlabel(toDate(a.date))}</small>`}</span></div>${btns?`<div class="btns">${btns}</div>`:''}</div>`;
   };
   let h=`<div class="row" style="margin-top:18px"><h2 style="margin:0">${dlabel(T)}</h2><button class="smallbtn" data-a="refresh">Refresh</button></div>`;
+  if(pendN)h+=`<div class="nudge"><b>${pendN} online ${pendN==1?'payment':'payments'} to confirm.</b>Check the UPI reference in your UPI app, then tap Confirm payment below.</div>`;
   h+=`<div class="chips" style="margin-top:12px">`+[['today','Today'],['week','7 days'],['month','This month']].map(p=>`<button class="chip ${S.period==p[0]?'on':''}" data-a="period" data-p="${p[0]}">${p[1]}</button>`).join('')+`</div>`;
   h+=`<div class="hero"><small>${label} earnings</small><div class="num">${rupee(income)}</div><small>${pl.length} ${pl.length==1?'customer':'customers'} served${pl.length?`, ${rupee(Math.round(income/pl.length))} average`:''}</small>${S.period=='today'?`<div class="sub">${doneToday} of ${list.length} ${list.length==1?'booking':'bookings'} done, ${rupee(pending)} still to come</div>`:(topSvc?`<div class="sub">Most booked: ${esc(topSvc)}</div>`:'')}</div>`;
   h+=`<h2>By barber</h2><div class="card">`+(rows.length?rows.map(r=>`<div class="brow"><div class="top2"><i class="av">${ini(stf(r.id).name)}</i><span class="grow"><b>${esc(stf(r.id).name)}</b><small>${r.n} ${r.n==1?'customer':'customers'}</small></span><span class="price">${rupee(r.sum)}</span></div><div class="bar"><i style="width:${Math.round(r.n/maxN*100)}%"></i></div></div>`).join(''):'<p class="muted">No barbers yet.</p>')+`</div>`;
@@ -553,7 +558,11 @@ async function act(a,d,el){
       break;}
     case 'cancel':{await rpc('cancel_booking',{p_token:d.token});await Promise.all([loadBusy(),loadMine()]);render();toast('Booking cancelled');break;}
     case 'payStart':S.payStarted[d.id]=true;setTimeout(render,500);break;
-    case 'paidReport':{await rpc('report_payment',{p_token:d.token});await loadMine();render();toast('Thanks. The shop will confirm your payment.');break;}
+    case 'paidReport':{
+      await rpc('report_payment',{p_token:d.token,p_ref:S.payRef[d.id]||''});
+      delete S.payStarted[d.id];delete S.payRef[d.id];
+      await loadMine();render();toast('Thanks. The shop will confirm your payment.');break;}
+    case 'rejectPay':{await patch('appointments',+d.id,{pay:'shop',pay_ref:null});await loadOwner();render();toast('Marked as not received. The customer can try again.');break;}
     case 'confirmPay':{await patch('appointments',+d.id,{pay:'paid'});await loadOwner();render();toast('Payment confirmed');break;}
 
     case 'signin':case 'signup':{
@@ -655,6 +664,7 @@ document.addEventListener('input',e=>{
   if(id=='q')$('clist').innerHTML=clientList(e.target.value);
   else if(id=='bk-name')S.who.name=e.target.value;
   else if(id=='bk-phone')S.who.phone=e.target.value;
+  else if(id&&id.indexOf('pr-')==0)S.payRef[id.slice(3)]=e.target.value;
 });
 setInterval(async()=>{
   if(document.hidden||document.activeElement.matches('input,textarea,select'))return;
