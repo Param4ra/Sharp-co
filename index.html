@@ -247,7 +247,6 @@ async function loadPublic(){
   if(se[0]){S.remindWeeks=se[0].remind_weeks;S.goal=se[0].goal;S.upi=se[0].upi_id||''}
   const d=S.draft;
   d.services=(d.services||[]).filter(i=>S.services.find(x=>x.id==i));
-  if(!d.services.length&&S.services[0])d.services=[S.services[0].id];
   if(!S.staff.find(x=>x.id==d.staff))d.staff=S.staff[0]?S.staff[0].id:null;
 }
 async function loadBusy(){S.busy=await rpc('get_busy',{p_from:tk,p_to:key(addDays(T,14))})}
@@ -306,7 +305,7 @@ function vBook(){
   if(!S.services.length||!S.staff.length)return '<p class="muted" style="margin-top:20px">The shop is still being set up. Please check back soon.</p>';
   const me=S.mine.customer,dr=S.draft,chosen=dr.services.map(svc),tMins=chosen.reduce((n,x)=>n+x.mins,0),tPrice=chosen.reduce((n,x)=>n+x.price,0),st=stf(dr.staff);
   const days=[...Array(7)].map((_,i)=>addDays(T,i));
-  const slots=slotsFor(dr.staff,dr.date,tMins);
+  const slots=chosen.length?slotsFor(dr.staff,dr.date,tMins):[];
   let h='';
   if(me&&me.last_visit&&daysSince(me.last_visit)>=S.remindWeeks*7){
     h+=`<div class="nudge"><b>It's been ${Math.round(daysSince(me.last_visit)/7)} weeks since your last visit.</b>Pick a time below and get back in the chair.</div>`;
@@ -319,15 +318,17 @@ function vBook(){
   h+=`<h2>Day</h2><div class="chips scroll">`+days.map(d=>
     `<button class="chip day ${key(d)==dr.date?'on':''} ${st.days.includes(d.getDay())?'':'off'}" data-a="day" data-d="${key(d)}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b></button>`).join('')+`</div>`;
   h+=`<h2>Time</h2>`;
-  h+=slots.length
+  h+=!chosen.length
+    ?`<p class="muted">Choose at least one service to see free times.</p>`
+    :slots.length
     ?`<div class="slots">`+slots.map(m=>`<button class="chip ${m==dr.time?'on':''}" data-a="time" data-m="${m}">${tfmt(m)}</button>`).join('')+`</div>`
     :`<p class="muted">${esc(st.name)} has no free ${tMins}-minute slots on ${dlabel(toDate(dr.date))}. Try another day or barber.</p>`;
   h+=`<div class="card summary">`+(dr.time==null
-    ?`<p>Choose a time to continue.</p>`
+    ?`<p>${chosen.length?'Choose a time to continue.':'Choose a service and a time to continue.'}</p>`
     :`<p><b>${esc(chosen.map(x=>x.name).join(' + '))}</b> with ${esc(st.name)}<br>${dlabel(toDate(dr.date))}, ${tfmt(dr.time)}<br><span class="price">${rupee(tPrice)}</span>, ${tMins} min</p>
       <label class="field">Your name<input type="text" id="bk-name" value="${esc(S.who.name)}" autocomplete="name"></label>
       <label class="field">Phone number<input type="tel" id="bk-phone" inputmode="numeric" value="${esc(S.who.phone)}" autocomplete="tel"></label>`)
-    +`<button class="btn" data-a="confirm" ${dr.time==null||S.booking?'disabled':''}>${S.booking?'Booking…':'Confirm booking'}</button></div>`;
+    +`<button class="btn" data-a="confirm" ${dr.time==null||!chosen.length||S.booking?'disabled':''}>${S.booking?'Booking…':'Confirm booking'}</button></div>`;
   return h;
 }
 
@@ -529,14 +530,14 @@ async function act(a,d,el){
     case 'refresh':await refreshFor('owner');render();toast('Up to date');break;
     case 'svc':{
       const id=+d.id,i=dr.services.indexOf(id);
-      if(i>=0){if(dr.services.length==1){toast('Keep at least one service');break}dr.services.splice(i,1)}else dr.services.push(id);
+      if(i>=0)dr.services.splice(i,1);else dr.services.push(id);
       dr.time=null;render();break;}
     case 'stf':dr.staff=+d.id;dr.time=null;render();break;
     case 'day':dr.date=d.d;dr.time=null;render();break;
     case 'time':dr.time=+d.m;render();break;
     case 'bookSvc':dr.services=[+d.id];dr.time=null;S.tab='book';render(true);break;
     case 'confirm':{
-      if(dr.time==null||S.booking)return;
+      if(dr.time==null||!dr.services.length||S.booking)return;
       S.booking=true;render();
       try{
         const r=await rpc('book_appointment',{p_name:S.who.name,p_phone:S.who.phone,p_services:dr.services,p_staff:dr.staff,p_day:dr.date,p_start:dr.time});
