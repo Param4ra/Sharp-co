@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sharp &amp; Co. Barbers</title>
+<meta name="description" content="Book your haircut at Sharp &amp; Co. Barbers">
+<meta name="theme-color" content="#14233B">
+<style>
+:root{
+  --bg:#F5F6F8;--surface:#FFFFFF;--ink:#14233B;--muted:#5B687B;--line:#D9DFE8;
+  --red:#C8312B;--btn:#C8312B;--blue:#1F4E8C;--ok:#1B7F4B;--ok-bg:#E3F4EA;--chip:#E8ECF2;--on-ink:#FFFFFF;--warn-bg:#FBEAE9;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0E1726;--surface:#17233A;--ink:#EDF1F7;--muted:#9AA8BD;--line:#2A3956;
+    --red:#EE6A63;--btn:#CB3A34;--blue:#79A9E6;--ok:#5CCB8F;--ok-bg:#16352A;--chip:#22314D;--on-ink:#0E1726;--warn-bg:#3A2326;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Rockwell,"Roboto Slab","Rockwell Extra Bold",Georgia,serif;line-height:1.15;letter-spacing:-.01em}
+h2{font-size:19px;margin:22px 0 10px}
+h3{font-size:18px}
+small{color:var(--muted);font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:92px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand h1{font-size:21px}
+.brand small{display:block;margin-top:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.seg button{min-height:38px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--ink);color:var(--on-ink)}
+main{padding:4px 16px 16px}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chip{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.chip.day{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:56px;padding:4px 10px;border-radius:12px;line-height:1.2;flex:0 0 auto}
+.chip.day small{color:inherit;opacity:.8}
+.chip.day.off{opacity:.45}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slots .chip{border-radius:10px;padding:0 4px;font-size:15px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;min-height:56px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.opt small{display:block}
+.opt.on{border:2px solid var(--ink);padding:9px 13px}
+.price{font-weight:700;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:0 18px;border-radius:12px;background:var(--btn);color:#fff;font-weight:700;text-decoration:none}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{min-height:44px;width:auto;flex:1;font-size:15px}
+.nudge{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);border-left:5px solid var(--red)}
+.nudge b{display:block}
+.nudge button{margin-top:6px;color:var(--ink);font-weight:700;text-decoration:underline;min-height:44px}
+.summary{margin-top:18px}
+.summary p{margin-bottom:12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{min-height:62px;font-weight:600;font-size:12px;color:var(--muted);border-top:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabs button svg{display:block}
+.tabs button.on{color:var(--ink);border-top-color:var(--red)}
+.pole{height:28px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--surface);margin:12px 0 8px}
+.pole i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--red) 0 9px,#fff 9px 18px,var(--blue) 18px 27px,#fff 27px 36px)}
+.big{font-family:Rockwell,"Roboto Slab",Georgia,serif;font-size:22px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item b{display:block}
+.item small{display:block}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--warn-bg);color:var(--red);white-space:nowrap}
+.done{color:var(--blue);font-weight:700}
+.smallbtn{min-height:44px;min-width:76px;padding:0 14px;border:1px solid var(--ink);border-radius:10px;font-weight:700}
+.smallbtn.danger{border-color:var(--red);color:var(--red)}
+.client .head{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;min-height:48px}
+.client .head b{display:block}
+.more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.more label,.field{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+input[type=text],input[type=tel],input[type=number],input[type=email],input[type=password],select,textarea{width:100%;min-height:46px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-top:4px;color:var(--ink)}
+textarea{resize:vertical}
+.rowbtns{display:flex;gap:8px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}
+.week .chip{padding:0;border-radius:10px;font-size:13px}
+.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.edit{display:grid;grid-template-columns:1fr 92px 84px;gap:8px;align-items:end;margin-bottom:10px}
+.edit span{font-weight:600;align-self:center}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.sw input{width:24px;height:24px;accent-color:var(--red)}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;font-size:20px;font-weight:700;background:var(--surface)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--chip);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px;font-style:normal;flex:0 0 auto;border:1px solid var(--line)}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.who b,.who small{overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1;min-width:0}
+.hero{margin-top:12px;background:var(--ink);color:var(--on-ink);border-radius:16px;padding:18px}
+.hero small{color:inherit;opacity:.75;display:block}
+.hero .num{font-family:Rockwell,"Roboto Slab",Georgia,serif;font-size:40px;line-height:1.1;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.hero .sub{margin-top:12px;padding-top:12px;border-top:1px solid currentColor;border-top-color:rgba(127,127,127,.35);font-size:14px}
+.brow{padding:12px 0;border-bottom:1px solid var(--line)}
+.brow:last-child{border-bottom:0}
+.brow .top2{display:flex;align-items:center;gap:12px}
+.bar{height:8px;border-radius:999px;background:var(--chip);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+.time{font-weight:700;font-variant-numeric:tabular-nums;min-width:68px;font-size:14px}
+.card{box-shadow:0 1px 2px rgba(20,35,59,.06)}
+.item.col{flex-direction:column;align-items:stretch;gap:10px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btns{display:flex;gap:8px}
+.btns>*{flex:1}
+.smallbtn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--ink);background:transparent}
+.smallbtn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
+.smallbtn.danger{color:var(--red)}
+.paidtag{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><h1>Sharp &amp; Co.</h1><small>Men's barber</small></div>
+    <div class="seg" role="group" aria-label="View as">
+      <button id="r-customer" data-a="role" data-r="customer">Customer</button>
+      <button id="r-owner" data-a="role" data-r="owner">Owner</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="tabs" id="nav" aria-label="Sections"><div id="tabs"></div></nav>
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------- Connection ---------- */
+const SB='https://cgoexrbukykbtfbuzpfa.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnb2V4cmJ1a3lrYnRmYnV6cGZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDIwMjAsImV4cCI6MjExMTc3ODAyMH0.f2DGWKE9dOAxRvJ3v9n4SObK0eQA4lH49z6Ulmjevbo';
+
+/* ---------- Helpers ---------- */
+const DAY=864e5;
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const T=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const toDate=k=>new Date(k+'T00:00');
+const dlabel=d=>DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()];
+const tfmt=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+' '+(h>=12?'PM':'AM')};
+const rupee=n=>'₹'+n;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const daysSince=k=>Math.round((T-toDate(k))/DAY);
+const lastLabel=k=>{if(!k)return 'not yet';const d=daysSince(k);return d<=0?'today':d==1?'yesterday':d<14?d+' days ago':Math.round(d/7)+' weeks ago'};
+const tk=key(T);
+const $=id=>document.getElementById(id);
+
+const kv={
+  async get(k){
+    try{if(window.storage){const r=await window.storage.get(k,false);if(r&&r.value)return JSON.parse(r.value)}}catch(e){}
+    try{const v=localStorage.getItem(k);if(v)return JSON.parse(v)}catch(e){}
+    return null;
+  },
+  async set(k,v){
+    const s=JSON.stringify(v);
+    try{if(window.storage){await window.storage.set(k,s,false);return}}catch(e){}
+    try{localStorage.setItem(k,s)}catch(e){}
+  }
+};
+
+/* ---------- State ---------- */
+const S={
+  role:'customer',tab:'book',ready:false,err:null,booking:false,
+  services:[],staff:[],offers:[],remindWeeks:4,goal:10,
+  busy:[],payStarted:{},upi:'',tokens:[],who:{name:'',phone:''},mine:{customer:null,bookings:[]},
+  session:null,isOwner:false,appts:[],customers:[],done:[],period:'today',
+  filter:'all',open:null,cd:null,
+  draft:{service:null,staff:null,date:tk,time:null}
+};
+const svc=id=>S.services.find(x=>x.id==id)||{id,name:'Service',price:0,mins:30};
+const stf=id=>S.staff.find(x=>x.id==id)||{id,name:'Former barber',days:[],from:10,to:18};
+const isDue=c=>!!c.last&&daysSince(c.last)>=S.remindWeeks*7;
+
+/* ---------- Server calls ---------- */
+const NETERR='Cannot reach the server. Check your internet connection.';
+async function api(path,o={}){
+  const h={apikey:KEY,'Content-Type':'application/json'};
+  let tok=KEY;
+  if(S.session){await refreshIfNeeded();if(S.session)tok=S.session.access_token}
+  h.Authorization='Bearer '+tok;
+  if(o.prefer)h.Prefer=o.prefer;
+  let r;
+  try{r=await fetch(SB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined})}
+  catch(e){throw new Error(NETERR)}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error((j&&(j.message||j.msg||j.error_description||j.error))||'Something went wrong ('+r.status+')');
+  return j;
+}
+const rpc=(fn,args)=>api('/rest/v1/rpc/'+fn,{method:'POST',body:args||{}});
+const patch=(table,id,body)=>api('/rest/v1/'+table+'?id=eq.'+id,{method:'PATCH',body,prefer:'return=minimal'});
+const insert=(table,body)=>api('/rest/v1/'+table,{method:'POST',body,prefer:'return=minimal'});
+
+function setSession(j){
+  S.session=j&&j.access_token?{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)}:null;
+  kv.set('sharp-session',S.session);
+}
+async function refreshIfNeeded(){
+  const s=S.session;
+  if(!s||!s.expires_at||s.expires_at-60>Date.now()/1000)return;
+  try{
+    const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    const j=await r.json();
+    if(!r.ok||!j.access_token)throw 0;
+    setSession(j);
+  }catch(e){setSession(null);S.isOwner=false}
+}
+async function authCall(path,email,pw){
+  let r;
+  try{r=await fetch(SB+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})})}
+  catch(e){throw new Error(NETERR)}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Sign-in failed');
+  return j;
+}
+
+/* ---------- Loading data ---------- */
+async function loadPublic(){
+  const [sv,st,of,se]=await Promise.all([
+    api('/rest/v1/services?select=*&order=sort,id'),
+    api('/rest/v1/staff?select=*&active=eq.true&order=id'),
+    api('/rest/v1/offers?select=*&order=id'),
+    api('/rest/v1/settings?select=*&id=eq.1')
+  ]);
+  S.services=sv;
+  S.staff=st.map(s=>({id:s.id,name:s.name,days:s.days,from:s.from_hour,to:s.to_hour}));
+  S.offers=of.map(o=>({id:o.id,title:o.title,text:o.details,on:o.is_on}));
+  if(se[0]){S.remindWeeks=se[0].remind_weeks;S.goal=se[0].goal;S.upi=se[0].upi_id||''}
+  const d=S.draft;
+  if(!S.services.find(x=>x.id==d.service))d.service=S.services[0]?S.services[0].id:null;
+  if(!S.staff.find(x=>x.id==d.staff))d.staff=S.staff[0]?S.staff[0].id:null;
+}
+async function loadBusy(){S.busy=await rpc('get_busy',{p_from:tk,p_to:key(addDays(T,14))})}
+async function loadMine(){
+  if(!S.tokens.length){S.mine={customer:null,bookings:[]};return}
+  const r=await rpc('my_bookings',{p_tokens:S.tokens});
+  S.mine={customer:r.customer,bookings:(r.bookings||[]).map(b=>({id:b.id,token:b.token,serviceId:b.service_id,staffId:b.staff_id,date:b.day,start:b.start_min,status:b.status,pay:b.pay}))};
+}
+async function checkOwner(){
+  try{const r=await api('/rest/v1/owners?select=user_id');S.isOwner=r.length>0}
+  catch(e){S.isOwner=false;if(/jwt|token/i.test(e.message))setSession(null)}
+}
+async function loadOwner(){
+  const [ap,cu,dn]=await Promise.all([
+    api('/rest/v1/appointments?select=*,customers(name,phone)&status=neq.cancelled&day=gte.'+tk+'&order=day,start_min'),
+    api('/rest/v1/customers?select=*&order=created_at.desc&limit=1000'),
+    api('/rest/v1/appointments?select=id,service_id,staff_id,day,price&status=eq.done&day=gte.'+key(addDays(T,-35))+'&limit=5000')
+  ]);
+  S.done=dn.map(a=>({id:a.id,serviceId:a.service_id,staffId:a.staff_id,date:a.day,price:a.price!=null?a.price:svc(a.service_id).price}));
+  S.appts=ap.map(a=>({id:a.id,custId:a.customer_id,name:a.customers?a.customers.name:'',serviceId:a.service_id,staffId:a.staff_id,date:a.day,start:a.start_min,status:a.status,pay:a.pay}));
+  S.customers=cu.map(c=>({id:c.id,name:c.name,phone:c.phone,visits:c.visits,last:c.last_visit,note:c.note,reminded:c.reminded_on}));
+}
+async function loadAll(){
+  try{
+    await loadPublic();await loadBusy();await loadMine();
+    if(S.session){await checkOwner();if(S.isOwner)await loadOwner()}
+    S.err=null;
+  }catch(e){S.err=e.message}
+  S.ready=true;render();
+}
+
+function slotsFor(staffId,dateKey,mins){
+  const st=stf(staffId);
+  if(!st.days.includes(toDate(dateKey).getDay()))return [];
+  const busy=S.busy.filter(b=>b.staff_id==staffId&&b.day==dateKey).map(b=>[b.start_min,b.start_min+b.mins]);
+  const now=new Date();
+  const nowM=dateKey==tk?now.getHours()*60+now.getMinutes():-1;
+  const out=[];
+  for(let m=st.from*60;m+mins<=st.to*60;m+=30){
+    if(m<=nowM)continue;
+    if(busy.some(b=>m<b[1]&&m+mins>b[0]))continue;
+    out.push(m);
+  }
+  return out;
+}
+
+/* ---------- Payments ---------- */
+// How it works now: the customer pays by UPI to the shop's UPI ID, taps "I've paid",
+// and the owner confirms it in the Today tab. Then the booking shows "Paid".
+// Later you can replace this with a payment gateway (for example Razorpay) that
+// confirms payments automatically. It would set appointments.pay = 'paid' from the server.
+const upiLink=a=>'upi://pay?pa='+encodeURIComponent(S.upi)+'&pn='+encodeURIComponent('Sharp & Co.')+'&am='+svc(a.serviceId).price+'&cu=INR&tn='+encodeURIComponent('Booking '+a.id);
+
+/* ---------- Customer views ---------- */
+function vBook(){
+  if(!S.services.length||!S.staff.length)return '<p class="muted" style="margin-top:20px">The shop is still being set up. Please check back soon.</p>';
+  const me=S.mine.customer,dr=S.draft,sv=svc(dr.service),st=stf(dr.staff);
+  const days=[...Array(7)].map((_,i)=>addDays(T,i));
+  const slots=slotsFor(dr.staff,dr.date,sv.mins);
+  let h='';
+  if(me&&me.last_visit&&daysSince(me.last_visit)>=S.remindWeeks*7){
+    h+=`<div class="nudge"><b>It's been ${Math.round(daysSince(me.last_visit)/7)} weeks since your last visit.</b>Pick a time below and get back in the chair.</div>`;
+  }
+  h+=`<h2>Service</h2><div class="stack">`+S.services.map(s=>
+    `<button class="opt ${s.id==dr.service?'on':''}" data-a="svc" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${s.mins} min</small></span><span class="price">${rupee(s.price)}</span></button>`).join('')+`</div>`;
+  h+=`<h2>Barber</h2><div class="chips">`+S.staff.map(s=>
+    `<button class="chip ${s.id==dr.staff?'on':''}" data-a="stf" data-id="${s.id}">${esc(s.name)}</button>`).join('')+`</div>`;
+  h+=`<h2>Day</h2><div class="chips scroll">`+days.map(d=>
+    `<button class="chip day ${key(d)==dr.date?'on':''} ${st.days.includes(d.getDay())?'':'off'}" data-a="day" data-d="${key(d)}"><small>${DN[d.getDay()]}</small><b>${d.getDate()}</b></button>`).join('')+`</div>`;
+  h+=`<h2>Time</h2>`;
+  h+=slots.length
+    ?`<div class="slots">`+slots.map(m=>`<button class="chip ${m==dr.time?'on':''}" data-a="time" data-m="${m}">${tfmt(m)}</button>`).join('')+`</div>`
+    :`<p class="muted">${esc(st.name)} has no free ${sv.mins}-minute slots on ${dlabel(toDate(dr.date))}. Try another day or barber.</p>`;
+  h+=`<div class="card summary">`+(dr.time==null
+    ?`<p>Choose a time to continue.</p>`
+    :`<p><b>${esc(sv.name)}</b> with ${esc(st.name)}<br>${dlabel(toDate(dr.date))}, ${tfmt(dr.time)}<br><span class="price">${rupee(sv.price)}</span></p>
+      <label class="field">Your name<input type="text" id="bk-name" value="${esc(S.who.name)}" autocomplete="name"></label>
+      <label class="field">Phone number<input type="tel" id="bk-phone" inputmode="numeric" value="${esc(S.who.phone)}" autocomplete="tel"></label>`)
+    +`<button class="btn" data-a="confirm" ${dr.time==null||S.booking?'disabled':''}>${S.booking?'Booking…':'Confirm booking'}</button></div>`;
+  return h;
+}
+
+function vPrices(){
+  return `<h2>Services and prices</h2><div class="card">`+S.services.map(s=>
+    `<div class="item"><span><b>${esc(s.name)}</b><small>${s.mins} min</small></span><span class="row" style="gap:14px"><span class="price">${rupee(s.price)}</span><button class="smallbtn" data-a="bookSvc" data-id="${s.id}">Book</button></span></div>`).join('')+`</div>`;
+}
+
+function vRewards(){
+  const me=S.mine.customer,visits=me?me.visits:0,stamps=visits%S.goal,left=S.goal-stamps;
+  const earned=visits>0&&stamps==0;
+  let h=`<h2>Your loyalty card</h2><div class="card"><p class="big">${earned?'Free haircut earned':`${stamps} of ${S.goal} visits`}</p>
+    <div class="pole" role="img" aria-label="${stamps} of ${S.goal} visits"><i style="width:${earned?100:stamps/S.goal*100}%"></i></div>
+    <p class="muted">${!me?'Book your first visit to start your card.':earned?'Mention it when you book and it is on us.':`${left} more ${left==1?'visit':'visits'} and your next haircut is free.`}</p></div>`;
+  h+=`<h2>Current offers</h2>`;
+  const on=S.offers.filter(o=>o.on);
+  h+=on.length?`<div class="stack">`+on.map(o=>`<div class="card"><b>${esc(o.title)}</b><p class="muted">${esc(o.text)}</p></div>`).join('')+`</div>`:`<p class="muted">No offers right now. Check back soon.</p>`;
+  return h;
+}
+
+function vBookings(){
+  const mine=S.mine.bookings;
+  const up=mine.filter(a=>a.status=='booked'&&a.date>=tk);
+  const past=mine.filter(a=>a.status=='done').reverse();
+  let h=`<h2>Upcoming</h2>`;
+  h+=up.length?`<div class="card">`+up.map(a=>{
+    const shop=a.pay=='shop';
+    let btns='';
+    if(shop){
+      if(S.upi)btns+=S.payStarted[a.id]
+        ?`<button class="smallbtn primary" data-a="paidReport" data-token="${a.token}">I've paid</button>`
+        :`<a class="smallbtn primary" href="${esc(upiLink(a))}" data-a="payStart" data-id="${a.id}">Pay online</a>`;
+      btns+=`<button class="smallbtn danger" data-a="cancel" data-token="${a.token}">Cancel</button>`;
+    }
+    const status=a.pay=='paid'?'<span class="paidtag">Paid</span>':a.pay=='pending'?'<small>Payment sent. Waiting for the shop to confirm.</small>':'<small>Pay at the shop</small>';
+    return `<div class="item col"><div class="line"><span><b>${esc(svc(a.serviceId).name)} with ${esc(stf(a.staffId).name)}</b><small>${dlabel(toDate(a.date))}, ${tfmt(a.start)}</small></span><span class="price">${rupee(svc(a.serviceId).price)}</span></div><div>${status}</div>${btns?`<div class="btns">${btns}</div>`:`<small>To change this booking, please call the shop.</small>`}</div>`;
+  }).join('')+`</div>`
+    :`<p class="muted">Nothing booked yet.</p><button class="btn" style="margin-top:12px" data-a="tab" data-t="book">Book a visit</button>`;
+  if(past.length){h+=`<h2>Past visits</h2><div class="card">`+past.map(a=>`<div class="item"><span><b>${esc(svc(a.serviceId).name)}</b><small>${dlabel(toDate(a.date))}</small></span><span class="price">${rupee(svc(a.serviceId).price)}</span></div>`).join('')+`</div>`}
+  return h;
+}
+
+/* ---------- Owner views ---------- */
+function vGate(){
+  if(!S.session)return `<h2>Owner sign in</h2><div class="card">
+    <label class="field">Email<input type="email" id="ow-email" autocomplete="email"></label>
+    <label class="field">Password<input type="password" id="ow-pw" autocomplete="current-password"></label>
+    <div class="rowbtns"><button class="btn small" data-a="signin">Sign in</button><button class="btn ghost small" data-a="signup">Create account</button></div></div>
+    <p class="muted" style="margin-top:12px">First time? Create an account, sign in, then enter your setup code.</p>`;
+  return `<h2>Enter your setup code</h2><div class="card"><p class="muted" style="margin-bottom:12px">This account is not the shop owner yet. Enter the setup code you were given.</p>
+    <label class="field">Setup code<input type="text" id="ow-code" autocapitalize="characters" autocomplete="off"></label>
+    <div class="rowbtns"><button class="btn small" data-a="claim">Become owner</button><button class="btn ghost small" data-a="signout">Sign out</button></div></div>`;
+}
+
+const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
+function periodFrom(){return S.period=='today'?tk:S.period=='week'?key(addDays(T,-6)):key(new Date(T.getFullYear(),T.getMonth(),1))}
+function stats(){
+  const from=periodFrom();
+  const list=S.done.filter(a=>a.date>=from);
+  const by={},bySvc={};
+  list.forEach(a=>{
+    const o=by[a.staffId]||(by[a.staffId]={n:0,sum:0});o.n++;o.sum+=a.price;
+    bySvc[a.serviceId]=(bySvc[a.serviceId]||0)+1;
+  });
+  return {list,income:list.reduce((n,a)=>n+a.price,0),by,bySvc};
+}
+function vToday(){
+  const list=S.appts.filter(a=>a.date==tk).sort((a,b)=>a.start-b.start);
+  const doneToday=list.filter(a=>a.status=='done').length;
+  const pending=list.filter(a=>a.status!='done').reduce((n,a)=>n+svc(a.serviceId).price,0);
+  const {list:pl,income,by,bySvc}=stats();
+  const label={today:'Today',week:'Last 7 days',month:'This month'}[S.period];
+  const dueN=S.customers.filter(isDue).length;
+  const up=S.appts.filter(a=>a.date>tk);
+  const ids=[...new Set([...S.staff.map(s=>s.id),...Object.keys(by).map(Number)])];
+  const rows=ids.map(id=>({id,n:(by[id]||{n:0}).n,sum:(by[id]||{sum:0}).sum})).sort((x,y)=>y.n-x.n||y.sum-x.sum);
+  const maxN=Math.max(1,...rows.map(r=>r.n));
+  const topSvc=Object.entries(bySvc).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([id,n])=>svc(+id).name+' '+n).join(', ');
+  const payTxt=a=>a.pay=='paid'?', paid online':a.pay=='pending'?', online payment to confirm':'';
+  const row=a=>{
+    const isToday=a.date==tk,fin=a.status=='done';
+    let btns='';
+    if(isToday&&!fin)btns+=`<button class="smallbtn primary" data-a="done" data-id="${a.id}">Done</button>`;
+    if(a.pay=='pending')btns+=`<button class="smallbtn" data-a="confirmPay" data-id="${a.id}">Confirm payment</button>`;
+    return `<div class="item col"><div class="line"><span class="who"><i class="av">${ini(a.name)}</i><span><b>${esc(a.name)}</b><small>${esc(svc(a.serviceId).name)} with ${esc(stf(a.staffId).name)}, ${rupee(svc(a.serviceId).price)}${payTxt(a)}</small></span></span><span style="text-align:right"><b class="time" style="display:block">${tfmt(a.start)}</b>${isToday?(fin?'<small class="done">Done</small>':''):`<small>${dlabel(toDate(a.date))}</small>`}</span></div>${btns?`<div class="btns">${btns}</div>`:''}</div>`;
+  };
+  let h=`<div class="row" style="margin-top:18px"><h2 style="margin:0">${dlabel(T)}</h2><button class="smallbtn" data-a="refresh">Refresh</button></div>`;
+  h+=`<div class="chips" style="margin-top:12px">`+[['today','Today'],['week','7 days'],['month','This month']].map(p=>`<button class="chip ${S.period==p[0]?'on':''}" data-a="period" data-p="${p[0]}">${p[1]}</button>`).join('')+`</div>`;
+  h+=`<div class="hero"><small>${label} earnings</small><div class="num">${rupee(income)}</div><small>${pl.length} ${pl.length==1?'customer':'customers'} served${pl.length?`, ${rupee(Math.round(income/pl.length))} average`:''}</small>${S.period=='today'?`<div class="sub">${doneToday} of ${list.length} ${list.length==1?'booking':'bookings'} done, ${rupee(pending)} still to come</div>`:(topSvc?`<div class="sub">Most booked: ${esc(topSvc)}</div>`:'')}</div>`;
+  h+=`<h2>By barber</h2><div class="card">`+(rows.length?rows.map(r=>`<div class="brow"><div class="top2"><i class="av">${ini(stf(r.id).name)}</i><span class="grow"><b>${esc(stf(r.id).name)}</b><small>${r.n} ${r.n==1?'customer':'customers'}</small></span><span class="price">${rupee(r.sum)}</span></div><div class="bar"><i style="width:${Math.round(r.n/maxN*100)}%"></i></div></div>`).join(''):'<p class="muted">No barbers yet.</p>')+`</div>`;
+  if(dueN){h+=`<div class="nudge"><b>${dueN} ${dueN==1?'client is':'clients are'} due back.</b>They have not visited in ${S.remindWeeks} weeks or more.<br><button data-a="jumpDue">See who to remind</button></div>`}
+  h+=`<h2>Today's appointments</h2>`;
+  h+=list.length?`<div class="card">`+list.map(row).join('')+`</div>`:`<p class="muted">No bookings today.</p>`;
+  if(up.length){h+=`<h2>Coming up</h2><div class="card">`+up.map(row).join('')+`</div>`}
+  return h;
+}
+
+function clientCard(c){
+  const open=S.open==c.id,weeks=Math.max(1,Math.round((c.last?daysSince(c.last):0)/7));
+  const first=c.name.split(' ')[0];
+  const msg=`Hi ${first}, it's been ${weeks} weeks since your last visit at Sharp & Co. Ready for a fresh cut? Book your slot in the app.`;
+  const wa=`https://wa.me/91${c.phone.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`;
+  return `<div class="card client"><button class="head" data-a="open" data-id="${c.id}" aria-expanded="${open}"><span class="who"><i class="av">${ini(c.name)}</i><span><b>${esc(c.name)}</b><small>${c.last?'Last visit '+lastLabel(c.last):'No visits yet'}, ${c.visits} ${c.visits==1?'visit':'visits'}</small></span></span>${isDue(c)?'<span class="badge">Due back</span>':''}</button>`+
+  (open?`<div class="more"><label>Notes<textarea rows="2" data-c="note" data-id="${c.id}">${esc(c.note)}</textarea></label>
+    ${c.reminded==tk?`<small>Reminder sent today.</small>`:''}
+    <div class="rowbtns" style="margin-top:8px"><a class="btn small" href="${wa}" target="_blank" rel="noopener" data-a="sent" data-id="${c.id}">Send reminder</a><a class="btn ghost small" href="tel:${esc(c.phone)}">Call</a></div></div>`:'')+`</div>`;
+}
+function vClients(){
+  const dueN=S.customers.filter(isDue).length;
+  let h=`<h2>Clients</h2><div class="chips"><button class="chip ${S.filter=='all'?'on':''}" data-a="filter" data-f="all">All ${S.customers.length}</button><button class="chip ${S.filter=='due'?'on':''}" data-a="filter" data-f="due">Due back ${dueN}</button></div>`;
+  h+=`<div class="card" style="margin-top:12px"><div class="row"><span><b>Remind after</b><br><small>weeks since last visit</small></span><div class="stepper"><button data-a="weeks" data-n="-1" aria-label="Fewer weeks">−</button><b>${S.remindWeeks}</b><button data-a="weeks" data-n="1" aria-label="More weeks">+</button></div></div></div>`;
+  h+=`<label class="field" style="margin-top:12px">Search<input type="text" id="q" placeholder="Name or phone" autocomplete="off"></label><div class="stack" id="clist">${clientList('')}</div>`;
+  h+=`<h2>Add a client</h2><div class="card"><label class="field">Name<input type="text" id="nc-name" autocomplete="off"></label><label class="field">Phone<input type="tel" id="nc-phone" inputmode="numeric" autocomplete="off"></label><button class="btn" data-a="addClient">Add client</button></div>`;
+  return h;
+}
+function clientList(q){
+  q=q.trim().toLowerCase();
+  const list=S.customers.filter(c=>(S.filter=='all'||isDue(c))&&(!q||c.name.toLowerCase().includes(q)||c.phone.includes(q)))
+    .sort((a,b)=>(b.last?daysSince(b.last):-1)-(a.last?daysSince(a.last):-1));
+  return list.length?list.map(clientCard).join(''):`<p class="muted">${S.filter=='due'?'Nobody is due back right now.':'No clients yet. They appear here after their first booking.'}</p>`;
+}
+
+const hourOpts=sel=>[...Array(19)].map((_,i)=>i+6).map(h=>`<option value="${h}" ${h==sel?'selected':''}>${tfmt(h*60)}</option>`).join('');
+function vStaff(){
+  const order=[1,2,3,4,5,6,0],dn=new Date().getDay();
+  let h=`<h2>Staff schedules</h2><div class="stack">`+S.staff.map(s=>{
+    const todayTxt=s.days.includes(dn)?`Working today, ${tfmt(s.from*60)} to ${tfmt(s.to*60)}`:'Off today';
+    return `<div class="card"><label class="field">Barber name<input type="text" value="${esc(s.name)}" data-c="sname" data-id="${s.id}" autocomplete="off"></label><small>${todayTxt}</small>
+      <div class="week">${order.map(d=>`<button class="chip ${s.days.includes(d)?'on':''}" data-a="tday" data-id="${s.id}" data-d="${d}" aria-pressed="${s.days.includes(d)}" aria-label="${DN[d]}">${DN[d].slice(0,2)}</button>`).join('')}</div>
+      <div class="hours"><label class="field">From<select data-c="from" data-id="${s.id}">${hourOpts(s.from)}</select></label><label class="field">To<select data-c="to" data-id="${s.id}">${hourOpts(s.to)}</select></label></div><button class="btn ghost" data-a="delStaff" data-id="${s.id}">${S.cd==s.id?'Tap again to remove '+esc(s.name):'Remove barber'}</button></div>`}).join('')+`</div>`;
+  h+=`<h2>Add a barber</h2><div class="card"><label class="field">Name<input type="text" id="ns-name" autocomplete="off"></label><button class="btn" data-a="addStaff">Add barber</button></div>`;
+  return h;
+}
+
+function vMenu(){
+  let h=`<h2>Services and prices</h2><div class="card">`+S.services.map(s=>
+    `<div class="edit"><span>${esc(s.name)}</span><label class="field" style="margin:0">Price<input type="number" inputmode="numeric" min="0" value="${s.price}" data-c="price" data-id="${s.id}"></label><label class="field" style="margin:0">Minutes<select data-c="mins" data-id="${s.id}">${[30,60,90].map(m=>`<option ${m==s.mins?'selected':''}>${m}</option>`).join('')}</select></label></div>`).join('')+`</div>`;
+  h+=`<div class="card" style="margin-top:10px"><label class="field">New service<input type="text" id="nv-name" autocomplete="off"></label><label class="field">Price in ₹<input type="number" inputmode="numeric" id="nv-price" min="0"></label><button class="btn" data-a="addService">Add service</button></div>`;
+  h+=`<h2>Offers</h2><div class="card">`+S.offers.map(o=>
+    `<label class="sw"><span><b>${esc(o.title)}</b><small>${esc(o.text)}</small></span><input type="checkbox" data-c="offerOn" data-id="${o.id}" ${o.on?'checked':''} aria-label="${esc(o.title)} active"></label>`).join('')+`</div>`;
+  h+=`<div class="card" style="margin-top:10px"><label class="field">Offer title<input type="text" id="no-title" autocomplete="off"></label><label class="field">Details<input type="text" id="no-text" autocomplete="off"></label><button class="btn" data-a="addOffer">Add offer</button></div>`;
+  h+=`<h2>Loyalty card</h2><div class="card"><div class="row"><span><b>Free haircut after</b><br><small>visits</small></span><div class="stepper"><button data-a="goal" data-n="-1" aria-label="Fewer visits">−</button><b>${S.goal}</b><button data-a="goal" data-n="1" aria-label="More visits">+</button></div></div></div>`;
+  h+=`<h2>Online payment</h2><div class="card"><label class="field">Shop UPI ID<input type="text" id="ow-upi" value="${esc(S.upi)}" data-c="upi" placeholder="name@bank" autocapitalize="none" autocomplete="off"></label><small>Customers pay to this UPI ID from their own UPI app. You confirm each payment in the Today tab. Leave empty to turn online payment off.</small></div>`;
+  h+=`<h2>Account</h2><div class="card"><label class="field">New password<input type="password" id="ow-newpw" autocomplete="new-password" placeholder="At least 8 characters"></label><button class="btn" data-a="chpw">Change password</button></div><button class="btn ghost" style="margin-top:10px" data-a="signout">Sign out</button>`;
+  return h;
+}
+
+function vError(){
+  return `<h2>Can't load the shop</h2><div class="card"><p>${esc(S.err)}</p><p class="muted" style="margin:10px 0 14px">If you opened this inside a preview, the preview may block connections. Open the hosted link instead.</p><button class="btn" data-a="retry">Try again</button></div>`;
+}
+
+/* ---------- Shell ---------- */
+const TABS={
+  customer:[['book','Book'],['prices','Prices'],['rewards','Rewards'],['bookings','Bookings']],
+  owner:[['today','Today'],['clients','Clients'],['staff','Staff'],['menu','Menu']]
+};
+const IC={
+  book:'<path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  prices:'<path d="M3.5 12.5l8-8H19v7.5l-8 8z"/><path d="M15 8h.01"/>',
+  rewards:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  bookings:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+  today:'<path d="M5 20v-8M12 20V5M19 20v-11"/>',
+  clients:'<path d="M16 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1a3 3 0 0 0-2.2-2.9M16 4.5a3.5 3.5 0 0 1 0 6.5"/>',
+  staff:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+const VIEWS={book:vBook,prices:vPrices,rewards:vRewards,bookings:vBookings,today:vToday,clients:vClients,staff:vStaff,menu:vMenu};
+function currentView(){
+  if(!S.ready)return '<p class="muted" style="margin-top:20px">Loading the shop…</p>';
+  if(S.err)return vError();
+  if(S.role=='owner'&&!S.isOwner)return vGate();
+  return VIEWS[S.tab]();
+}
+function render(scrollTop){
+  $('main').innerHTML=currentView();
+  const showTabs=S.ready&&!S.err&&!(S.role=='owner'&&!S.isOwner);
+  $('nav').style.display=showTabs?'':'none';
+  $('tabs').innerHTML=showTabs?TABS[S.role].map(t=>`<button data-a="tab" data-t="${t[0]}" class="${S.tab==t[0]?'on':''}" aria-current="${S.tab==t[0]}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[t[0]]}</svg><span>${t[1]}</span></button>`).join(''):'';
+  ['customer','owner'].forEach(r=>{const b=$('r-'+r);b.classList.toggle('on',S.role==r);b.setAttribute('aria-pressed',S.role==r)});
+  if(scrollTop)window.scrollTo(0,0);
+}
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
+
+async function refreshFor(role){
+  try{
+    if(role=='customer'){await Promise.all([loadBusy(),loadMine()])}
+    else if(S.isOwner){await loadOwner()}
+  }catch(e){toast(e.message)}
+}
+
+async function act(a,d,el){
+  const dr=S.draft;
+  switch(a){
+    case 'role':S.role=d.r;S.tab=TABS[d.r][0][0];render(true);await refreshFor(d.r);render();break;
+    case 'tab':S.tab=d.t;render(true);if(d.t=='book'||d.t=='bookings'||d.t=='rewards'||d.t=='today'||d.t=='clients'){await refreshFor(S.role);render()}break;
+    case 'retry':S.ready=false;S.err=null;render();await loadAll();break;
+    case 'period':S.period=d.p;render();break;
+    case 'refresh':await refreshFor('owner');render();toast('Up to date');break;
+    case 'svc':dr.service=+d.id;dr.time=null;render();break;
+    case 'stf':dr.staff=+d.id;dr.time=null;render();break;
+    case 'day':dr.date=d.d;dr.time=null;render();break;
+    case 'time':dr.time=+d.m;render();break;
+    case 'bookSvc':dr.service=+d.id;dr.time=null;S.tab='book';render(true);break;
+    case 'confirm':{
+      if(dr.time==null||S.booking)return;
+      S.booking=true;render();
+      try{
+        const r=await rpc('book_appointment',{p_name:S.who.name,p_phone:S.who.phone,p_service:dr.service,p_staff:dr.staff,p_day:dr.date,p_start:dr.time});
+        S.tokens.push(r.token);kv.set('sharp-tokens',S.tokens);kv.set('sharp-who',S.who);
+        dr.time=null;S.booking=false;
+        await Promise.all([loadBusy(),loadMine()]);
+        S.tab='bookings';render(true);toast('Booked. Pay online or at the shop.');
+      }catch(e){
+        S.booking=false;
+        try{await loadBusy()}catch(x){}
+        render();toast(e.message);
+      }
+      break;}
+    case 'cancel':{await rpc('cancel_booking',{p_token:d.token});await Promise.all([loadBusy(),loadMine()]);render();toast('Booking cancelled');break;}
+    case 'payStart':S.payStarted[d.id]=true;setTimeout(render,500);break;
+    case 'paidReport':{await rpc('report_payment',{p_token:d.token});await loadMine();render();toast('Thanks. The shop will confirm your payment.');break;}
+    case 'confirmPay':{await patch('appointments',+d.id,{pay:'paid'});await loadOwner();render();toast('Payment confirmed');break;}
+
+    case 'signin':case 'signup':{
+      const em=$('ow-email').value.trim(),pw=$('ow-pw').value;
+      if(!em||pw.length<6){toast('Enter your email and a password of 6 or more characters');return}
+      if(a=='signup'){
+        const j=await authCall('/auth/v1/signup',em,pw);
+        if(j.access_token)setSession(j);else{toast('Check your email to confirm your account, then sign in.');return}
+      }else setSession(await authCall('/auth/v1/token?grant_type=password',em,pw));
+      await checkOwner();if(S.isOwner)await loadOwner();
+      render(true);break;}
+    case 'claim':{
+      await rpc('claim_owner',{p_code:$('ow-code').value});
+      await checkOwner();if(S.isOwner)await loadOwner();
+      render(true);toast('You are now the shop owner');break;}
+    case 'chpw':{
+      const p=$('ow-newpw').value;
+      if(p.length<8){toast('Use at least 8 characters');return}
+      await refreshIfNeeded();
+      if(!S.session)throw new Error('Please sign in again');
+      let r;
+      try{r=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+S.session.access_token},body:JSON.stringify({password:p})})}
+      catch(e){throw new Error(NETERR)}
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.msg||j.message||j.error_description||'Could not change password');
+      $('ow-newpw').value='';toast('Password changed');break;}
+    case 'signout':setSession(null);S.isOwner=false;S.appts=[];S.customers=[];render(true);break;
+
+    case 'done':{
+      await rpc('complete_appointment',{p_id:+d.id});
+      await loadOwner();render();
+      const x=S.appts.find(y=>y.id==d.id);const c=x&&S.customers.find(k=>k.id==x.custId);
+      toast(c?c.name.split(' ')[0]+' now has '+c.visits+' '+(c.visits==1?'visit':'visits'):'Visit added');break;}
+    case 'jumpDue':S.filter='due';S.tab='clients';render(true);break;
+    case 'filter':S.filter=d.f;render();break;
+    case 'weeks':{const n=Math.min(12,Math.max(1,S.remindWeeks+ +d.n));await patch('settings',1,{remind_weeks:n});S.remindWeeks=n;render();break;}
+    case 'goal':{const n=Math.min(20,Math.max(3,S.goal+ +d.n));await patch('settings',1,{goal:n});S.goal=n;render();break;}
+    case 'open':S.open=S.open==d.id?null:+d.id;render();break;
+    case 'sent':{const c=S.customers.find(x=>x.id==d.id);if(c){c.reminded=tk;patch('customers',c.id,{reminded_on:tk}).catch(()=>{})}setTimeout(render,400);break;}
+    case 'addClient':{
+      const n=$('nc-name').value.trim(),p=$('nc-phone').value.replace(/\D/g,'').slice(-10);
+      if(!n||p.length<10){toast('Add a name and a 10-digit phone number');return}
+      try{await insert('customers',{name:n,phone:p})}
+      catch(e){toast(/duplicate|unique/i.test(e.message)?'That phone number is already a client':e.message);return}
+      await loadOwner();render();toast(n+' added');break;}
+    case 'tday':{
+      const s=stf(d.id),n=+d.d,nd=s.days.includes(n)?s.days.filter(x=>x!=n):[...s.days,n];
+      await patch('staff',s.id,{days:nd});s.days=nd;render();break;}
+    case 'addStaff':{
+      const n=$('ns-name').value.trim();if(!n){toast('Add a name first');return}
+      await insert('staff',{name:n});await loadPublic();render();toast(n+' added');break;}
+    case 'delStaff':{
+      const s=stf(d.id);
+      const busy=S.appts.filter(x=>x.staffId==s.id&&x.status=='booked'&&x.date>=tk).length;
+      if(S.staff.length<2){toast('Keep at least one barber');break}
+      if(busy){toast(s.name+' has '+busy+' upcoming '+(busy==1?'booking':'bookings')+'. Finish them first.');break}
+      if(S.cd!=s.id){S.cd=s.id;render();setTimeout(()=>{if(S.cd==s.id){S.cd=null;render()}},4000);break}
+      await patch('staff',s.id,{active:false});S.cd=null;await loadPublic();render();toast(s.name+' removed');break;}
+    case 'addService':{
+      const n=$('nv-name').value.trim(),p=+$('nv-price').value;
+      if(!n||!p){toast('Add a name and a price');return}
+      await insert('services',{name:n,price:p,sort:S.services.length+1});await loadPublic();render();toast(n+' added');break;}
+    case 'addOffer':{
+      const t=$('no-title').value.trim(),x=$('no-text').value.trim();
+      if(!t){toast('Add an offer title');return}
+      await insert('offers',{title:t,details:x});await loadPublic();render();toast('Offer added');break;}
+  }
+}
+async function chg(c,d,el){
+  const id=+d.id;
+  if(c=='note'){await patch('customers',id,{note:el.value});const x=S.customers.find(k=>k.id==id);if(x)x.note=el.value;toast('Note saved')}
+  else if(c=='sname'){
+    const s=stf(id),v=el.value.trim();
+    if(!v){el.value=s.name;toast('Barber name cannot be empty');return}
+    await patch('staff',id,{name:v});s.name=v;toast('Name saved');}
+  else if(c=='price'){const v=Math.max(0,Math.round(+el.value||0));await patch('services',id,{price:v});svc(id).price=v;toast('Price saved')}
+  else if(c=='mins'){await patch('services',id,{mins:+el.value});svc(id).mins=+el.value;toast('Saved')}
+  else if(c=='from'||c=='to'){
+    const s=stf(id);let f=s.from,t=s.to;
+    if(c=='from'){f=+el.value;if(t<=f)t=Math.min(24,f+1)}else{t=+el.value;if(t<=f)f=Math.max(6,t-1)}
+    await patch('staff',id,{from_hour:f,to_hour:t});s.from=f;s.to=t;render();toast('Hours saved');}
+  else if(c=='upi'){
+    const v=el.value.trim();
+    try{await patch('settings',1,{upi_id:v||null})}
+    catch(e){toast('Enter a valid UPI ID, like name@bank');return}
+    S.upi=v;toast(v?'UPI ID saved':'Online payment turned off');}
+  else if(c=='offerOn'){await patch('offers',id,{is_on:el.checked});const o=S.offers.find(k=>k.id==id);if(o)o.on=el.checked;toast(el.checked?'Offer is live':'Offer paused')}
+}
+const fail=e=>{toast(e.message||'Something went wrong');S.booking=false};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)act(el.dataset.a,el.dataset,el).catch(fail)});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(el)chg(el.dataset.c,el.dataset,el).catch(fail)});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id=='q')$('clist').innerHTML=clientList(e.target.value);
+  else if(id=='bk-name')S.who.name=e.target.value;
+  else if(id=='bk-phone')S.who.phone=e.target.value;
+});
+setInterval(async()=>{
+  if(document.hidden||document.activeElement.matches('input,textarea,select'))return;
+  try{
+    if(S.role=='owner'&&S.isOwner&&S.tab=='today'){await loadOwner();render()}
+    else if(S.role=='customer'&&S.tab=='bookings'&&S.tokens.length){await loadMine();render()}
+  }catch(e){}
+},30000);
+
+(async function init(){
+  S.tokens=(await kv.get('sharp-tokens'))||[];
+  S.who=(await kv.get('sharp-who'))||S.who;
+  S.session=await kv.get('sharp-session');
+  render();
+  await loadAll();
+})();
+</script>
+</body>
+</html>
